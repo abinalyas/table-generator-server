@@ -16,14 +16,37 @@ module.exports = async function handler(req, res) {
   }
 
   try {
-    const { endpoint, accessToken, prompt, count } = req.body;
+    const { prompt, count } = req.body;
     
-    if (!endpoint || !accessToken || !prompt) {
-      return res.status(400).json({ error: 'Missing required parameters' });
+    if (!prompt) {
+      return res.status(400).json({ error: 'Missing required parameter: prompt' });
     }
+
+    // Get API key and generate token automatically
+    const apiKey = process.env.IBM_API_KEY;
+    if (!apiKey) {
+      return res.status(500).json({ error: 'Server configuration error: IBM API key not configured' });
+    }
+
+    // Get access token
+    const tokenRes = await fetch('https://iam.cloud.ibm.com/identity/token', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded',
+        'Accept': 'application/json'
+      },
+      body: `grant_type=urn:ibm:params:oauth:grant-type:apikey&apikey=${encodeURIComponent(apiKey)}`
+    });
+
+    if (!tokenRes.ok) {
+      throw new Error(`IAM token request failed: ${tokenRes.status}`);
+    }
+
+    const { access_token } = await tokenRes.json();
 
     const PROJECT_ID = process.env.IBM_PROJECT_ID || '43df5380-614b-4ec6-b663-a96aad3fde89';
     const MODEL_ID = process.env.IBM_MODEL_ID || 'ibm/granite-3-3-8b-instruct';
+    const endpoint = process.env.IBM_ENDPOINT || 'https://us-south.ml.cloud.ibm.com';
     
     const genUrl = `${endpoint.replace(/\/$/, '')}/ml/v1/text/chat?version=2023-05-29`;
     const wxBody = {
@@ -55,7 +78,7 @@ Each item should be 2-4 words and domain-relevant.`
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': `Bearer ${accessToken}`
+        'Authorization': `Bearer ${access_token}`
       },
       body: JSON.stringify(wxBody)
     });

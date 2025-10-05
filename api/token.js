@@ -16,10 +16,11 @@ module.exports = async function handler(req, res) {
   }
 
   try {
-    const { apiKey } = req.body;
+    // Use API key from environment variables instead of request body
+    const apiKey = process.env.IBM_API_KEY;
     
     if (!apiKey) {
-      return res.status(400).json({ error: 'API key is required' });
+      return res.status(500).json({ error: 'Server configuration error: IBM API key not configured' });
     }
 
     const tokenRes = await fetch('https://iam.cloud.ibm.com/identity/token', {
