@@ -1,0 +1,14 @@
+{
+  "name": "table-generator-ai-vercel",
+  "version": "1.0.0",
+  "description": "Vercel serverless functions for Table Generator AI",
+  "type": "module",
+  "scripts": {
+    "dev": "vercel dev",
+    "build": "vercel build"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "vercel": "^32.0.0"
+  }
+}
